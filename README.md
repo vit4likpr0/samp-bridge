@@ -31,8 +31,8 @@ Official verification & release notes for the local **Own IP** bridge of [samp.m
 
 | Файл | SHA-256 |
 |---|---|
-| `samp-bridge.exe` (Windows x64) | `c09712f045f7992ae52e6b496d494a6aa5afd030619d50e96d4ecf1f8bfc2578` |
-| `samp-bridge-linux` (Linux x64) | `9f46762e664d19e3c487717c79e6e8bb085ca560ff8cbc9b21f1bd555e90fadc` |
+| `samp-bridge.exe` (Windows x64) | `2b119d579c11abc69718cf0a83407ee0601a0f1bd2bcc573a0a5d76a5349c808` |
+| `samp-bridge-linux` (Linux x64) | `094a572d787f0a5c1a6912409122327460328bfad2fd34e174ac6e389fe2e4e3` |
 
 Проверить в PowerShell:
 ```powershell
