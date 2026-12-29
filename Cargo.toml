@@ -1,0 +1,22 @@
+[package]
+name = "samp-bridge"
+version = "0.1.0"
+edition = "2021"
+description = "Auditable local host shell, security boundary, and OS integration for the samp.my Own IP bridge"
+license = "LicenseRef-Proprietary"
+publish = false
+
+[lib]
+name = "samp_bridge"
+path = "src/lib.rs"
+
+[[bin]]
+name = "samp-bridge"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
