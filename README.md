@@ -51,8 +51,8 @@ cargo test
 
 | Файл | SHA-256 |
 |---|---|
-| `samp-bridge.exe` (Windows x64) | `0acfc0829e5cdfdcdf6e0ef65d76e29585d11468697874df805fe1e4f55c8e5f` |
-| `samp-bridge-linux` (Linux x64) | `60e926850b2e9c67fd58d27d24c57eb76a566af1bfb2471204da626249f57fa6` |
+| `samp-bridge.exe` (Windows x64) | `6122c13f597aae962c81bdd7529acca442b4a694217b55777a0e82926916e748` |
+| `samp-bridge-linux` (Linux x64) | `523e54fd0147aa281d25230440b05cda2aae18f4b1c4898b09cfa9028a248abd` |
 
 Проверить в PowerShell:
 ```powershell
