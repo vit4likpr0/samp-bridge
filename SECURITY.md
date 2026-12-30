@@ -18,7 +18,7 @@
 - Does **not** require administrator privileges.
 - Does **not** read user files, browser cookies, or system credentials.
 - Does **not** send telemetry.
-- **Zero password / traffic interception:** in Own IP mode, all SA-MP UDP traffic (passwords, 2FA codes, dialogs, chat) travels directly between the player's PC and the game server — never through `samp.my` servers. See [PRIVACY.md](PRIVACY.md) for full details on Own IP mode, browser relay no-logging guarantees, modpack isolation, and the browser Lua sandbox.
+- **Zero password / traffic interception:** in Own IP mode (`samp-bridge`) or via a server-hosted [`relay-docker`](relay-docker/README.md) container, all SA-MP UDP traffic (passwords, 2FA codes, dialogs, chat) travels directly between the player and the game server — never through `samp.my` servers. In the default browser mode, RakNet/SA-MP runs locally inside `samp_proto.wasm` over WebRTC UDP (`/samp/rtc`) / stateless `/samp/udp`. See [PRIVACY.md](PRIVACY.md) for full details.
 
 ## Autostart & removal (Windows)
 - On first launch, `samp-bridge.exe` installs a copy at `%LOCALAPPDATA%\samp.my\samp-bridge.exe` and registers `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\SampMyBridge`.

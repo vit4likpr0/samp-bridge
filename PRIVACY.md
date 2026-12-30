@@ -4,9 +4,9 @@
 
 ---
 
-## 1. Режим «Свой IP» (`samp-bridge`) — техническая невозможность перехвата
+## 1. Режимы с нулевым прохождением трафика через `samp.my`
 
-При игре через локальный мост `samp-bridge`:
+### А. Локальный мост «Свой IP» (`samp-bridge`, ПК)
 
 ```text
 Браузер (https://samp.my)
@@ -18,42 +18,50 @@ samp-bridge (ваш компьютер)
 Игровой сервер (Arizona RP / Evolve / Samp-RP / Advance / Monser и др.)
 ```
 
-- **Ни один игровой пакет не проходит через серверы `samp.my`.** Веб-сайт загружает в браузер только клиентские файлы (HTML/JS/WASM/ресурсы), а всё игровое соединение (логин, пароль, коды VK/TG/2FA, диалоги, чат, действия персонажа) идёт напрямую с вашего ПК на игровой сервер.
-- **Мы технически не можем увидеть или перехватить ваши пароли и диалоги в этом режиме**, потому что игровой трафик физически не попадает на нашу инфраструктуру.
+- **Ни один игровой пакет не проходит через серверы `samp.my`.** Веб-сайт загружает только клиентские файлы (HTML/JS/WASM/ресурсы), а всё игровое соединение (логин, пароль, коды VK/TG/2FA, диалоги, чат) идёт напрямую с вашего ПК на игровой сервер.
 - **Как проверить самостоятельно:**
-  1. Откройте в браузере `DevTools → Network → WS` — во время игры открыто соединение только на `ws://127.0.0.1:8789/samp/live`.
-  2. Откройте `Wireshark`, `TCPView` или `Монитор ресурсов (Windows)` — процесс `samp-bridge.exe` общается по UDP **только** с IP-адресом вашего игрового сервера и не открывает исходящих соединений к `samp.my`.
-  3. Сравните SHA-256 бинарника с контрольными суммами в [README.md](README.md) и проверьте открытый исходный код хост-оболочки (`src/ws.rs`, `src/security.rs`, `src/autostart.rs`, `src/win_bypass.rs`).
+  1. Откройте `DevTools → Network → WS` — открыто соединение только к `ws://127.0.0.1:8789/samp/live`.
+  2. Откройте `Wireshark` / `TCPView` — процесс `samp-bridge.exe` общается по UDP **только** с IP вашего игрового сервера.
+  3. Сверьте SHA-256 бинарника с контрольными суммами в [README.md](README.md) и изучите открытый код хост-оболочки (`src/`).
+
+### Б. Self-hosted Docker-релей владельца сервера (`relay-docker/`)
+Если проект поднял собственный открытый контейнер [`samp-my-relay`](relay-docker/README.md), игровой трафик идёт напрямую:
+```text
+Браузер (samp_proto.wasm) ── WebRTC UDP / WSS ──▶ Docker-релей проекта ──▶ 127.0.0.1:7777
+```
+Серверы `samp.my` в передаче игровых пакетов вообще не участвуют.
 
 ---
 
-## 2. Браузерный режим без моста (облачный шлюз WebSocket ↔ UDP)
+## 2. Браузерный режим по умолчанию (WASM в браузере + stateless WebRTC UDP / WS)
 
-Браузеры не поддерживают прямые UDP-сокеты из JavaScript/WASM. Поэтому при входе без установки `samp-bridge` (например, с телефона) пакеты транзитом пересылаются через WebSocket ↔ UDP шлюз `samp.my`.
+Браузеры не позволяют открывать сырые UDP-сокеты напрямую из JavaScript/WASM. Поэтому при игре без `samp-bridge` и без собственного релея сервера (например, с телефона) пакеты проходят транзитом через релей `samp.my`:
 
-- **Мы не сохраняем и не собираем пароли, коды и личные данные:**
-  - Шлюз работает без базы данных аккаунтов игроков (`stateless` в оперативной памяти на время активной сессии).
+- **По умолчанию весь RakNet/SA-MP протокол выполняется в вашем браузере (`samp_proto.wasm`):**
+  - В режиме **WebRTC UDP** (`/samp/rtc`) и **Raw Binary WS** (`/samp/udp`) шлюз `samp.my` работает как **stateless-пересылатель сырых зашифрованных RakNet UDP-байтов** — он даже не разбирает RPC, диалоги, пароли и сообщения чата.
+- **При автоматическом откате на классический `/samp/live`:**
+  - Шлюз работает строго в оперативной памяти на время активной сессии, без базы данных аккаунтов игроков.
   - Содержимое `DialogResponse`, полей ввода паролей (`DIALOG_STYLE_PASSWORD`), CEF-авторизации, кодов подтверждения (VK/TG/email/2FA) и игрового чата **не логируется на диск и не сохраняется**.
-  - Клиент не использует сторонние рекламные/аналитические трекеры и не читает cookies других сайтов или файлы вашего компьютера.
-- Если вам важна **100% физическая гарантия отсутствия промежуточного узла**, используйте режим **«Свой IP» (`samp-bridge`)** — в нём весь игровой трафик идёт напрямую с вашего устройства.
+- **Свой SOCKS5-прокси:** строка прокси хранится только локально в `localStorage` вашего браузера и используется лишь для открытия UDP-ассоциации в текущей сессии.
+- **Нет сторонних трекеров:** клиент не использует рекламные/аналитические трекеры и не читает cookies других сайтов или файлы на вашем устройстве.
 
 ---
 
 ## 3. Защита пользовательских сборок и Lua-скриптов
 
 ### Сборки GTA SA (папки, `.zip`, `.img`)
-- Вся распаковка и применение сборок происходят **на 100% локально в браузере** — файлы сборки хранятся в локальном `IndexedDB` / `localStorage` и **никогда не отправляются на сервер `samp.my`**.
+- Распаковка и применение сборок происходят **100% локально в браузере** (IndexedDB / OPFS) — файлы **никогда не отправляются на сервер `samp.my`**.
 - Исполняемые бинарники и скомпилированные скрипты (`.asi`, `.dll`, `.exe`, `.cs`, `.sf`, `.cleo`, `.luac`, `.bat`, `.cmd`, `.vbs`) **никогда не запускаются**.
 
 ### Песочница `.lua`-скриптов
-- Текстовые `.lua`-скрипты выполняются исключительно локально в **изолированном Blob Web Worker** браузера через чистый JS-интерпретатор (без `eval` / `new Function` над пользовательским кодом) и никогда не загружаются на сервер `samp.my`.
-- Внутри воркера удалены `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `importScripts`, `indexedDB`, `WebAssembly`, `navigator` и системные библиотеки (`io`, `os.execute`, `os.getenv`, `debug`, `ffi`, `socket`, `ssl`) — скрипт **не может отправить ваши данные злоумышленнику (RAT/стиллер невозможен)**.
-- Пароли, диалоги `DIALOG_STYLE_PASSWORD` и сообщения с кодами подтверждения (VK/TG/2FA/PIN) **не передаются** в Lua.
+- Текстовые `.lua`-скрипты выполняются локально в **изолированном Blob Web Worker** браузера через чистый JS-интерпретатор (без `eval` / `new Function` над пользовательским кодом) и никогда не загружаются на сервер `samp.my`.
+- Внутри воркера удалены `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `importScripts`, `indexedDB`, `WebAssembly`, `navigator` и системные библиотеки (`io`, `os.execute`, `os.getenv`, `debug`, `ffi`, `socket`, `ssl`) — скрипт физически не может отправить данные наружу (RAT/стиллер невозможен).
+- Пароли, диалоги `DIALOG_STYLE_PASSWORD` и сообщения с кодами подтверждения (VK/TG/2FA/PIN) **не передаются** в Lua. Подробнее — в [LUA.md](LUA.md).
 
 ---
 
 # Privacy & Zero-Interception Guarantee — samp.my (EN)
 
-- **Own IP mode (`samp-bridge`):** Game traffic flows strictly `Browser → ws://127.0.0.1:8789 (local loopback) → UDP directly to the SA-MP server`. Zero game packets, passwords, 2FA codes, dialogs, or chat messages ever touch `samp.my` servers. Verifiable via browser DevTools (`WS`), Wireshark, and the auditable host shell in this repository.
-- **Browser relay mode (without `samp-bridge`, e.g., mobile):** Acts as an in-memory WebSocket ↔ UDP translator only; no player account database, no disk logging of `DialogResponse`, password dialogs, auth payloads, 2FA codes, or chat. For zero intermediary traffic on desktop, always prefer **Own IP (`samp-bridge`)**.
-- **Modpacks & Lua Sandbox:** Modpacks and `.lua` scripts are processed and stored 100% locally in the browser (never uploaded to `samp.my`). `.asi`/`.dll`/`.exe`/`.luac` binaries never execute. Text `.lua` scripts run inside a network-less, storage-less Blob Web Worker with password/2FA redaction.
+- **Own IP mode (`samp-bridge`) & Server-hosted Docker relay (`relay-docker/`):** Zero game packets, passwords, 2FA codes, dialogs, or chat ever touch `samp.my` servers. Traffic flows directly between the player's browser/PC and the game server.
+- **Default browser mode (`samp_proto.wasm` + WebRTC UDP / `/samp/udp`):** All RakNet/SA-MP protocol logic runs locally inside the player's browser (WASM). The `samp.my` relay acts as a stateless encrypted UDP byte-forwarder without decoding RPCs, passwords, or dialogs. On classic `/samp/live` fallback, no player account database exists and no password dialogs, 2FA codes, or chat are logged to disk.
+- **Modpacks & Lua Sandbox:** 100% local in-browser processing and storage. Native binaries (`.asi`/`.dll`/`.exe`/`.luac`) never execute. Text `.lua` scripts run inside a network-less, storage-less Blob Web Worker with password/2FA redaction.
