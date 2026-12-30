@@ -1,0 +1,21 @@
+[package]
+name = "samp-my-relay"
+version = "0.1.0"
+edition = "2021"
+description = "Open-source stateless WebRTC DataChannel (UDP) + Raw Binary WebSocket relay for open.mp / SA-MP 0.3.7 server owners connecting players from samp.my"
+license = "MIT"
+publish = false
+
+[dependencies]
+futures-util = "0.3"
+rand = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time", "io-util"] }
+webrtc-unreliable = { version = "0.6", features = ["tokio"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

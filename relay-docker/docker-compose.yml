@@ -1,0 +1,36 @@
+# Turnkey samp.my self-hosted relay for open.mp / SA-MP servers
+#
+# Usage:
+#   RELAY_DOMAIN=play.myserver.ru PUBLIC_IP=1.2.3.4 SAMP_TARGET=127.0.0.1:7777 docker compose up -d --build
+
+services:
+  samp-relay:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      SAMP_LISTEN: "127.0.0.1:8789"
+      SAMP_FIXED_TARGET: "${SAMP_TARGET:-127.0.0.1:7777}"
+      SAMP_ALLOWED_ORIGINS: "${SAMP_ALLOWED_ORIGINS:-https://samp.my}"
+      # Binding to PUBLIC_IP ensures STUN/DTLS replies leave with the exact same source IP on multi-IP hosts.
+      SAMP_RTC_LISTEN: "${SAMP_RTC_LISTEN:-0.0.0.0:8791}"
+      SAMP_RTC_PUBLIC: "${PUBLIC_IP:?Set PUBLIC_IP to your server IPv4}:8791"
+      SAMP_MAX_CLIENTS: "${SAMP_MAX_CLIENTS:-5000}"
+      SAMP_MAX_PER_IP: "${SAMP_MAX_PER_IP:-8}"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      RELAY_DOMAIN: "${RELAY_DOMAIN:?Set RELAY_DOMAIN to your HTTPS domain}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

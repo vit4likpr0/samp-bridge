@@ -1,0 +1,15 @@
+{$RELAY_DOMAIN} {
+	encode zstd gzip
+
+	@samp path /samp/rtc /samp/udp /samp/health
+	handle @samp {
+		reverse_proxy 127.0.0.1:8789 {
+			header_up X-Real-IP {remote_host}
+			flush_interval -1
+		}
+	}
+
+	handle {
+		respond "samp.my self-hosted relay" 200
+	}
+}
