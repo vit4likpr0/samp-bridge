@@ -15,7 +15,8 @@
    - Lua-таблицы используют изолированные `Map` (без доступа к `Object.prototype`, конструкторам JS и DOM).
    - При старте воркера принудительно удаляются и блокируются все опасные API браузера:
      `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `importScripts`, `BroadcastChannel`, `caches`, `indexedDB`, `navigator`, `WebAssembly`, `SharedArrayBuffer`, `Atomics`, `crypto`, `Worker`, `FileReader`, `eval`, `Function`.
-   - Внутри Lua отсутствуют `io`, `os.execute`, `os.getenv`, `os.remove`, `debug`, `package`, `require`, `load`, `loadstring`, `dofile`, `ffi`, доступ к `window`, `document`, `cookies`, `localStorage`, сырым пакетам и CEF.
+   - Внутри Lua отсутствуют `io`, `os.execute`, `os.getenv`, `os.remove`, `debug`, `load`, `loadstring`, `dofile`, `ffi`, `socket`, `ssl`, `requests`, `lfs`, `memory`, доступ к `window`, `document`, `cookies`, `localStorage`, сырым пакетам и CEF.
+   - `require(name)` работает строго в изолированной песочнице: поддерживает безопасные встроенные библиотеки и чистые `.lua`-модули из `moonloader/lib/`, но **жёстко блокирует** нативные/сетевые/файловые модули (`ffi`, `socket.*`, `ssl.*`, `io`, `requests`, `lfs`, `memory`, `winapi` и т.д.).
 
 3. **Защита от зависаний, байткода и памяти**
    - Скомпилированный байткод `.luac` (`\x1bLua`) и файлы с NUL-байтами жёстко отклоняются — допускаются только открытые текстовые `.lua`.
@@ -39,7 +40,7 @@
 ## Как добавить `.lua`-скрипт
 
 1. **Вручную или через встроенный редактор:** нажмите `Esc` → вкладка **«Скрипты»** (или введите в чате `/lua`) → **«Загрузить .lua»** или **«Написать скрипт»**.
-2. **Вместе со сборкой:** выберите папку сборки GTA SA, `.zip`-архив или перетащите `.lua` в меню настроек — текстовые `.lua` из `moonloader/` автоматически подтянутся в песочницу (с выключенным чатом по умолчанию), служебные библиотеки `moonloader/lib/` будут пропущены, а `.luac`/`.asi`/`.dll`/`.exe` проигнорированы.
+2. **Вместе со сборкой:** выберите папку сборки GTA SA, `.zip`-архив или перетащите `.lua` в меню настроек — текстовые `.lua` из `moonloader/` автоматически подтянутся в песочницу (с выключенным чатом по умолчанию), чистые `.lua`-библиотеки из `moonloader/lib/` сохранятся как подключаемые модули для `require()`, а `.luac`/`.asi`/`.dll`/`.exe` будут проигнорированы.
 
 ---
 
@@ -67,9 +68,18 @@
 - `isKeyDown(vk)`, `isSampAvailable()`, `isSampfuncsLoaded()`
 - `hudSetText(id, text, xPct, yPct, color)` / `hudClear(id)` — текстовый оверлей на экране (до 8 на скрипт, координаты `0..95%`).
 
-### Стандартные библиотеки Lua 5.3
-- Базовые: `pairs`, `ipairs`, `next`, `pcall`, `xpcall`, `error`, `assert`, `type`, `tonumber`, `tostring`, `select`, `unpack`, `rawget`, `rawset`, `rawequal`, `rawlen`, `setmetatable`, `getmetatable`.
+### Стандартные библиотеки Lua 5.3 и `require()`
+- Базовые: `pairs`, `ipairs`, `next`, `pcall`, `xpcall`, `error`, `assert`, `type`, `tonumber`, `tostring`, `select`, `unpack`, `rawget`, `rawset`, `rawequal`, `rawlen`, `setmetatable`, `getmetatable`, `encodeJson`, `decodeJson`.
 - `string.*` (включая Lua-паттерны `find`, `match`, `gmatch`, `gsub`, `format`), `table.*`, `math.*`, `bit.*` / `bit32.*`, безопасный `os.time()` и `os.clock()`.
+- **Встроенные безопасные библиотеки для `require(...)`:**
+  - `require 'vkeys'` — таблица кодов клавиш (`VK_A..VK_Z`, `VK_F1..VK_F12`, `VK_RETURN`, `VK_SPACE`, `id_to_name`, `name_to_id`).
+  - `require 'lib.samp.events'` / `require 'samp.events'` — обработчик `sampev.onServerMessage(color, text)` (пароли и 2FA-коды по-прежнему не передаются).
+  - `require 'encoding'` — `encoding.default = 'CP1251'`, `encoding.UTF8` / `u8(...)` / `u8:decode(...)` / `u8:encode(...)`.
+  - `require 'json'` / `'dkjson'` / `'cjson'` — `encode(tbl)` и `decode(str)`.
+  - `require 'inicfg'` — изолированное локальное сохранение/загрузка настроек скрипта (`inicfg.load`, `inicfg.save`) в песочнице браузера (без доступа к диску).
+  - `require 'moonloader'` — константы `font_flag`, `download_status`, `audiostream_state`, `load_state`.
+  - `require 'vector3d'` — 3D-векторы (`length`, `normalize`, `dot`, `cross`, `+`, `-`, `*`).
+- **Пользовательские библиотеки из сборки (`moonloader/lib/*.lua`):** чистые `.lua`-модули из `moonloader/lib/` автоматически импортируются вместе со сборкой (до 64 модулей, 2 МБ) и выполняются внутри той же изолированной песочницы с общим лимитом операций и полным запретом сети/файлов/FFI.
 
 ---
 
