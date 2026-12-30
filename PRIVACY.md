@@ -47,12 +47,8 @@ samp-bridge (ваш компьютер)
 
 ### Песочница `.lua`-скриптов
 - Текстовые `.lua`-скрипты выполняются исключительно локально в **изолированном Blob Web Worker** браузера через чистый JS-интерпретатор (без `eval` / `new Function` над пользовательским кодом) и никогда не загружаются на сервер `samp.my`.
-- Внутри воркера удалены `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `importScripts`, `indexedDB`, `WebAssembly`, `navigator` и системные библиотеки (`io`, `os.execute`, `os.getenv`, `debug`, `require`, `ffi`) — скрипт **не может отправить ваши данные злоумышленнику (RAT/стиллер невозможен)**.
+- Внутри воркера удалены `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `importScripts`, `indexedDB`, `WebAssembly`, `navigator` и системные библиотеки (`io`, `os.execute`, `os.getenv`, `debug`, `ffi`, `socket`, `ssl`) — скрипт **не может отправить ваши данные злоумышленнику (RAT/стиллер невозможен)**.
 - Пароли, диалоги `DIALOG_STYLE_PASSWORD` и сообщения с кодами подтверждения (VK/TG/2FA/PIN) **не передаются** в Lua.
-- Чтобы вредоносный `.lua` из чужой сборки не смог тайно слить имущество или подставить аккаунт игрока:
-  - отправка сообщений в чат (`sampSendChat`) по умолчанию **выключена** для каждого скрипта;
-  - даже при ручном включении чата для скрипта действует rate-limit и встроенный запрет на отправку чувствительных команд от имени скрипта (`/rcon`, `/ban`, `/kick`, `/pay`, `/transfer`, `/sell*`, `/trade`, `/accepttrade`, `/donate`, `/passwd`, `/pin`, `/vk`, `/tg`, `/mail`, `/code`, `/auth`, `/login` и др.).
-  - *Важно:* это ограничение действует **только на автоматические вызовы из Lua-скриптов** — сам игрок в обычном чате вводит любые команды без каких-либо ограничений.
 
 ---
 
@@ -60,4 +56,4 @@ samp-bridge (ваш компьютер)
 
 - **Own IP mode (`samp-bridge`):** Game traffic flows strictly `Browser → ws://127.0.0.1:8789 (local loopback) → UDP directly to the SA-MP server`. Zero game packets, passwords, 2FA codes, dialogs, or chat messages ever touch `samp.my` servers. Verifiable via browser DevTools (`WS`), Wireshark, and the auditable host shell in this repository.
 - **Browser relay mode (without `samp-bridge`, e.g., mobile):** Acts as an in-memory WebSocket ↔ UDP translator only; no player account database, no disk logging of `DialogResponse`, password dialogs, auth payloads, 2FA codes, or chat. For zero intermediary traffic on desktop, always prefer **Own IP (`samp-bridge`)**.
-- **Modpacks & Lua Sandbox:** Modpacks and `.lua` scripts are processed and stored 100% locally in the browser (never uploaded to `samp.my`). `.asi`/`.dll`/`.exe`/`.luac` binaries never execute. Text `.lua` scripts run inside a network-less, storage-less Blob Web Worker with password/2FA redaction, opt-in chat permission (default OFF), and a script-only blocklist preventing malicious third-party `.lua` scripts from silently running `/pay`, `/trade`, `/passwd`, `/rcon`, etc.
+- **Modpacks & Lua Sandbox:** Modpacks and `.lua` scripts are processed and stored 100% locally in the browser (never uploaded to `samp.my`). `.asi`/`.dll`/`.exe`/`.luac` binaries never execute. Text `.lua` scripts run inside a network-less, storage-less Blob Web Worker with password/2FA redaction.
