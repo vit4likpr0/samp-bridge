@@ -18,6 +18,7 @@
 - Does **not** require administrator privileges.
 - Does **not** read user files, browser cookies, or system credentials.
 - Does **not** send telemetry.
+- **Zero password / traffic interception:** in Own IP mode, all SA-MP UDP traffic (passwords, 2FA codes, dialogs, chat) travels directly between the player's PC and the game server — never through `samp.my` servers. See [PRIVACY.md](PRIVACY.md) for full details on Own IP mode, browser relay no-logging guarantees, modpack isolation, and the browser Lua sandbox.
 
 ## Autostart & removal (Windows)
 - On first launch, `samp-bridge.exe` installs a copy at `%LOCALAPPDATA%\samp.my\samp-bridge.exe` and registers `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\SampMyBridge`.
