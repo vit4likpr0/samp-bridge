@@ -26,21 +26,17 @@
      - максимум `16 384` записей на таблицу, максимум `256 КБ` на строку;
      - внешний watchdog `1.8 с`: если воркер не отвечает, он немедленно завершается (`worker.terminate()`), а скрипты отключаются без зависания игры.
 
-4. **Защита аккаунта и чата от вредоносных скриптов из чужих сборок**
+4. **Защита от утечки паролей и XSS**
    - Диалоги с паролями (`DIALOG_STYLE_PASSWORD`) и сообщения с паролями, PIN и кодами подтверждения (VK/TG/email/2FA) **не передаются** в Lua.
-   - `sampSendChat(text)` **выключен по умолчанию** для каждого скрипта (нужно вручную включить галочку «Чат» во вкладке «Скрипты»).
-   - Даже при включённом чате для скрипта действуют:
-     - лимит частоты: не чаще `1 сообщения / 0.6 с` и не более `20 сообщений / мин`;
-     - жёсткий блэклист опасных команд **только для вызовов из Lua** (`/rcon`, `/ban`, `/kick`, `/warn`, `/jail`, `/mute`, `/admin`, `/pay`, `/transfer`, `/give`, `/sell*`, `/trade`, `/accepttrade`, `/donate`, `/passwd`, `/pin`, `/vk`, `/tg`, `/mail`, `/code`, `/auth`, `/login`, `/q`, `/scripts`, `/lua` и др.), а также запрет перехвата этих команд через `sampRegisterChatCommand`.
-     - Сам игрок в обычном чате вводит любые команды без ограничений.
    - Локальные сообщения (`sampAddChatMessage`) и HUD-тексты (`hudSetText`) рендерятся строго через `textContent` (защита от XSS) и не уходят в сеть.
+   - Вызовы `sampSendChat(text)` отправляются строго как обычный чат игрока на игровой сервер и никогда не вызывают внутренние команды браузерного клиента (`/lua`, `/scripts`, `/q`).
 
 ---
 
 ## Как добавить `.lua`-скрипт
 
 1. **Вручную или через встроенный редактор:** нажмите `Esc` → вкладка **«Скрипты»** (или введите в чате `/lua`) → **«Загрузить .lua»** или **«Написать скрипт»**.
-2. **Вместе со сборкой:** выберите папку сборки GTA SA, `.zip`-архив или перетащите `.lua` в меню настроек — текстовые `.lua` из `moonloader/` автоматически подтянутся в песочницу (с выключенным чатом по умолчанию), чистые `.lua`-библиотеки из `moonloader/lib/` сохранятся как подключаемые модули для `require()`, а `.luac`/`.asi`/`.dll`/`.exe` будут проигнорированы.
+2. **Вместе со сборкой:** выберите папку сборки GTA SA, `.zip`-архив или перетащите `.lua` в меню настроек — текстовые `.lua` из `moonloader/` автоматически подтянутся в песочницу, чистые `.lua`-библиотеки из `moonloader/lib/` сохранятся как подключаемые модули для `require()`, а `.luac`/`.asi`/`.dll`/`.exe` будут проигнорированы.
 
 ---
 
@@ -50,7 +46,7 @@
 - `sampRegisterChatCommand(cmd, fn)` — зарегистрировать клиентскую команду `/cmd` (`fn(arg)`).
 - `sampUnregisterChatCommand(cmd)` — удалить команду.
 - `sampAddChatMessage(text, color)` — вывести локальное сообщение в чат игрока (например `0x38bdf8ff` или `"#38bdf8"`).
-- `sampSendChat(text)` — отправить сообщение в чат (требует включённой галочки «Чат» у скрипта; защищено rate-limit и блэклистом).
+- `sampSendChat(text)` — отправить сообщение или команду в чат игры.
 - `print(...)` — запись в консоль логов во вкладке «Скрипты».
 
 ### События и таймеры
@@ -108,4 +104,4 @@ end)
 
 # Browser Lua Sandbox — samp.my (EN)
 
-`samp.my` runs user `.lua` scripts exclusively client-side inside an isolated **Blob Web Worker** using a pure-JS Lua 5.3 AST interpreter (zero `eval`/`new Function`, zero network/storage/DOM/FFI/OS access, `.luac` bytecode rejected, strict op/stack/memory budgets + 1.8s watchdog). Modpack `.lua` files from `moonloader/` import automatically with `allowChat = false` by default, password/2FA messages are redacted, and sensitive commands (`/rcon`, `/ban`, `/pay`, `/trade`, `/passwd`, etc.) are hard-blocked for script-initiated chat calls while remaining unrestricted for manual player input.
+`samp.my` runs user `.lua` scripts exclusively client-side inside an isolated **Blob Web Worker** using a pure-JS Lua 5.3 AST interpreter (zero `eval`/`new Function`, zero network/storage/DOM/FFI/OS access, `.luac` bytecode rejected, strict op/stack/memory budgets + 1.8s watchdog). Modpack `.lua` files from `moonloader/` and pure-Lua libraries from `moonloader/lib/` import automatically, and password/2FA messages are redacted from Lua.
