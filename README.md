@@ -37,7 +37,7 @@ Official source shell, security verification, and release checksums for the loca
   ```
   *(или отключить запись `SampMyBridge` в Диспетчере задач → Автозагрузка).*
 
-Подробности: [SECURITY.md](SECURITY.md) · [PRIVACY.md — Приватность и защита паролей](PRIVACY.md).
+Подробности: [SECURITY.md](SECURITY.md) · [PRIVACY.md — Приватность и защита паролей](PRIVACY.md) · [LUA.md — Песочница Lua-скриптов](LUA.md).
 
 ## Проверка и тесты
 
